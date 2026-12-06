@@ -1,0 +1,43 @@
+{
+  "name": "merchspec",
+  "version": "0.1.0",
+  "description": "Offline shopping feed specification linter and GS1 GTIN validator CLI",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "merchspec": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js",
+    "clean": "node -e \"const fs=require('node:fs');fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('dist-test',{recursive:true,force:true})\""
+  },
+  "keywords": [
+    "google-merchant-center",
+    "shopping-feed",
+    "feed-validator",
+    "gtin",
+    "ecommerce",
+    "cli"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3"
+  }
+}
