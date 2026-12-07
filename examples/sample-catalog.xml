@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Outdoor Gear Catalog (Sample Fixture)</title>
+    <link>https://store.example.com</link>
+    <description>Sample Google Merchant Center RSS 2.0 feed for local MerchSpec verification</description>
+
+    <!-- Row 1: Valid item (passes all GS1 GTIN & GMC 2026 rules) -->
+    <item>
+      <g:id>SKU-BOOT-101</g:id>
+      <g:title>Alpine Waterproof Hiking Boot - Espresso, Size 10</g:title>
+      <g:description>Full-grain leather waterproof hiking boot with Vibram lug outsole.</g:description>
+      <g:link>https://store.example.com/products/alpine-boot?variant=101</g:link>
+      <g:image_link>https://cdn.example.com/images/alpine-boot-101.jpg</g:image_link>
+      <g:availability>in_stock</g:availability>
+      <g:price>149.00 USD</g:price>
+      <g:brand>TrailCraft</g:brand>
+      <g:gtin>4006381333931</g:gtin>
+      <g:google_product_category>Apparel &amp; Accessories &gt; Shoes &gt; Boots</g:google_product_category>
+      <g:gender>unisex</g:gender>
+      <g:age_group>adult</g:age_group>
+      <g:color>Espresso</g:color>
+      <g:size>10</g:size>
+    </item>
+
+    <!-- Row 2: Excel scientific notation GTIN + legacy space-separated availability -->
+    <item>
+      <g:id>SKU-PACK-204</g:id>
+      <g:title>Summit 35L Ultralight Daypack - Slate</g:title>
+      <g:description>Ripstop nylon 35-liter daypack with ventilated suspension frame.</g:description>
+      <g:link>https://store.example.com/products/summit-35l-daypack</g:link>
+      <g:image_link>https://cdn.example.com/images/summit-35l.jpg</g:image_link>
+      <g:availability>in stock</g:availability>
+      <g:price>128.00 USD</g:price>
+      <g:brand>TrailCraft</g:brand>
+      <g:gtin>8.80E+12</g:gtin>
+    </item>
+
+    <!-- Row 3: Spreadsheet-stripped leading zero on UPC-A + missing preorder availability_date -->
+    <item>
+      <g:id>SKU-TENT-309</g:id>
+      <g:title>RidgeLine 2-Person Backpacking Tent</g:title>
+      <g:description>Three-season freestanding tent with DAC Featherlite aluminum poles.</g:description>
+      <g:link>https://store.example.com/products/ridgeline-2p-tent</g:link>
+      <g:image_link>https://cdn.example.com/images/ridgeline-2p.jpg</g:image_link>
+      <g:availability>preorder</g:availability>
+      <g:price>289.00 USD</g:price>
+      <g:brand>TrailCraft</g:brand>
+      <g:gtin>12345678905</g:gtin>
+    </item>
+
+    <!-- Row 4: Promotional title spam + expired sale_price_effective_date -->
+    <item>
+      <g:id>SKU-JKT-412</g:id>
+      <g:title>Merino Shell Jacket - FREE SHIPPING 20% OFF</g:title>
+      <g:description>Breathable 3-layer shell jacket engineered for alpine traverses.</g:description>
+      <g:link>https://store.example.com/products/merino-shell-jacket</g:link>
+      <g:image_link>https://cdn.example.com/images/merino-shell.jpg</g:image_link>
+      <g:availability>in_stock</g:availability>
+      <g:price>219.00 USD</g:price>
+      <g:sale_price>175.00 USD</g:sale_price>
+      <g:sale_price_effective_date>2026-11-24T00:00Z/2026-12-01T23:59Z</g:sale_price_effective_date>
+      <g:brand>TrailCraft</g:brand>
+      <g:gtin>4006381333931</g:gtin>
+      <g:google_product_category>Apparel &amp; Accessories &gt; Clothing &gt; Outerwear &gt; Jackets</g:google_product_category>
+      <g:gender>male</g:gender>
+      <g:age_group>adult</g:age_group>
+      <g:color>Forest</g:color>
+      <g:size>L</g:size>
+    </item>
+  </channel>
+</rss>
