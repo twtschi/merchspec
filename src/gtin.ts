@@ -32,6 +32,13 @@ function hasValidCheckDigit(digits: string): boolean {
 }
 
 function isRestrictedPrefix(digits: string): string | null {
+  if (digits.length === 8) {
+    // GS1 RCN-8 restricted circulation within company (2xxxxxxx)
+    if (digits.startsWith("2")) {
+      return "2 (GTIN-8)";
+    }
+    return null;
+  }
   let ean13Base: string | null = null;
   if (digits.length === 12) {
     ean13Base = "0" + digits;
@@ -42,7 +49,8 @@ function isRestrictedPrefix(digits: string): string | null {
   }
   if (!ean13Base) return null;
   const prefix2 = ean13Base.slice(0, 2);
-  if (prefix2 === "02" || prefix2 === "04") {
+  // GMC disallowed GS1 restricted-circulation / variable-measure / coupon / refund prefixes
+  if (prefix2 === "02" || prefix2 === "04" || prefix2 === "05" || prefix2 === "98" || prefix2 === "99") {
     return prefix2;
   }
   const num = Number(prefix2);
@@ -145,8 +153,8 @@ export function validateGtin(rawInput: string): GtinValidationResult {
     return {
       valid: false,
       code: "GTIN_RESTRICTED_PREFIX",
-      message: `GTIN "${digits}" uses restricted GS1 in-store / variable-weight prefix "${restricted}" (02, 04, 20-29 are disallowed in shopping feeds).`,
-      suggestion: "Remove restricted in-store barcodes and submit a global manufacturer GTIN or set identifier_exists=no if custom-made."
+      message: `GTIN "${digits}" uses restricted GS1 in-store / coupon / variable-weight prefix "${restricted}" (02, 04, 05, 20-29, 98, 99, and GTIN-8 2xxxxxxx are disallowed in shopping feeds).`,
+      suggestion: "Remove restricted in-store or coupon barcodes and submit a global manufacturer GTIN or set identifier_exists=no if custom-made."
     };
   }
 

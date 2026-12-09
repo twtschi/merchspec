@@ -80,7 +80,7 @@ describe("GS1 GTIN Golden Vectors", () => {
     assert.match(upcDoubleZero.suggestion ?? "", new RegExp(full12));
   });
 
-  it("rejects GMC restricted in-store / variable-weight GS1 prefixes (02, 04, 20-29)", () => {
+  it("rejects GMC restricted in-store / coupon / variable-weight GS1 prefixes (02, 04, 05, 20-29, 98, 99, GTIN-8 2xxxxxxx)", () => {
     const mk = (prefix: string, payloadLen: number) => {
       const base = (prefix + "1234567890123").slice(0, payloadLen);
       return base + String(computeGs1CheckDigit(base));
@@ -88,17 +88,31 @@ describe("GS1 GTIN Golden Vectors", () => {
     const restrictedSamples = [
       mk("02", 12), // EAN-13 02
       mk("04", 12), // EAN-13 04
+      mk("05", 12), // EAN-13 05 (coupons)
       mk("20", 12), // EAN-13 20
       mk("25", 12), // EAN-13 25
       mk("29", 12), // EAN-13 29
+      mk("98", 12), // EAN-13 98 (refund receipts / coupons)
+      mk("99", 12), // EAN-13 99 (coupons)
       mk("2", 11),  // UPC-A 2 -> 02
       mk("4", 11),  // UPC-A 4 -> 04
-      mk("120", 13) // GTIN-14 indicator 1 + prefix 20
+      mk("5", 11),  // UPC-A 5 -> 05
+      mk("120", 13), // GTIN-14 indicator 1 + prefix 20
+      mk("199", 13), // GTIN-14 indicator 1 + prefix 99
+      mk("20", 7),   // GTIN-8 2xxxxxxx (RCN-8 restricted)
+      "0501234567890",
+      "9901234567899",
+      "9801234567892",
+      "501234567890",
+      "20123451"
     ];
     for (const code of restrictedSamples) {
       const res = validateGtin(code);
       assert.equal(res.valid, false, `Expected restricted failure for ${code}`);
-      assert.equal(res.code, "GTIN_RESTRICTED_PREFIX");
+      assert.equal(res.code, "GTIN_RESTRICTED_PREFIX", `Expected GTIN_RESTRICTED_PREFIX for ${code}, got ${res.code}`);
     }
+    // ISBN-13 (978/979) must remain valid
+    const isbn = mk("978", 12);
+    assert.equal(validateGtin(isbn).valid, true, `ISBN-13 ${isbn} should remain valid`);
   });
 });

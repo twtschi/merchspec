@@ -32,18 +32,121 @@ const PROMO_TITLE_RE = /\b(free\s+shipping|best\s+seller|buy\s+now|limited\s+tim
 
 const APPAREL_HINT_RE = /\b(apparel|clothing|shoes|footwear|shirts|t-shirts|dresses|pants|jeans|jackets|coats|hoodies|socks|activewear|outerwear|swimwear|sneakers|boots)\b|^(166|1604|187|212|204|2271)\b/i;
 
+const ISO_4217_ZERO_DECIMALS = new Set([
+  "BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW",
+  "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF"
+]);
+
+const ISO_4217_THREE_DECIMALS = new Set([
+  "BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"
+]);
+
+const ISO_4217_TWO_DECIMALS = new Set([
+  "AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD", "AWG", "AZN",
+  "BAM", "BBD", "BDT", "BGN", "BMD", "BND", "BOB", "BRL", "BSD", "BTN",
+  "BWP", "BYN", "BZD", "CAD", "CDF", "CHF", "CNH", "CNY", "COP", "CRC",
+  "CUP", "CVE", "CZK", "DKK", "DOP", "DZD", "EGP", "ERN", "ETB", "EUR",
+  "FJD", "FKP", "GBP", "GEL", "GHS", "GIP", "GMD", "GTQ", "GYD", "HKD",
+  "HNL", "HTG", "HUF", "IDR", "ILS", "INR", "IRR", "JMD", "KES", "KGS",
+  "KHR", "KPW", "KYD", "KZT", "LAK", "LBP", "LKR", "LRD", "LSL", "MAD",
+  "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MRU", "MUR", "MVR", "MWK",
+  "MXN", "MYR", "MZN", "NAD", "NGN", "NIO", "NOK", "NPR", "NZD", "PAB",
+  "PEN", "PGK", "PHP", "PKR", "PLN", "QAR", "RON", "RSD", "RUB", "SAR",
+  "SBD", "SCR", "SDG", "SEK", "SGD", "SHP", "SLE", "SOS", "SRD", "SSP",
+  "STN", "SVC", "SYP", "SZL", "THB", "TJS", "TMT", "TOP", "TRY", "TTD",
+  "TWD", "TZS", "UAH", "USD", "UYU", "UZS", "VED", "VES", "WST", "XCD",
+  "XCG", "YER", "ZAR", "ZMW", "ZWG", "ZWL"
+]);
+
+export function getCurrencyDecimals(currency: string): 0 | 2 | 3 | null {
+  const code = currency.trim().toUpperCase();
+  if (ISO_4217_ZERO_DECIMALS.has(code)) return 0;
+  if (ISO_4217_THREE_DECIMALS.has(code)) return 3;
+  if (ISO_4217_TWO_DECIMALS.has(code)) return 2;
+  return null;
+}
+
 export interface ParsedPrice {
   amount: number;
+  minorUnits: number;
+  decimals: 0 | 2 | 3;
   currency: string;
 }
 
 export function parseFeedPrice(raw: string): ParsedPrice | null {
   const trimmed = raw.trim();
-  const m = /^(\d+(?:\.\d{1,2})?)\s+([A-Z]{3})$/.exec(trimmed);
+  const m = /^(\d+)(?:\.(\d+))?\s+([A-Z]{3})$/.exec(trimmed);
   if (!m) return null;
-  const amount = Number(m[1]);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  return { amount, currency: m[2] };
+  const intStr = m[1];
+  const fracStr = m[2] ?? "";
+  const currency = m[3];
+
+  const decimals = getCurrencyDecimals(currency);
+  if (decimals === null) return null;
+  if (fracStr.length > decimals) return null;
+
+  const scale = decimals === 0 ? 1 : decimals === 2 ? 100 : 1000;
+  const intVal = Number(intStr);
+  const fracVal = decimals === 0 ? 0 : Number(fracStr.padEnd(decimals, "0"));
+  if (!Number.isSafeInteger(intVal) || !Number.isSafeInteger(fracVal)) return null;
+
+  const minorUnits = intVal * scale + fracVal;
+  if (!Number.isSafeInteger(minorUnits) || minorUnits <= 0) return null;
+
+  const amount = minorUnits / scale;
+  return { amount, minorUnits, decimals, currency };
+}
+
+const STRICT_ISO8601_RE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/**
+ * Strictly parses GMC ISO-8601 date/datetime strings.
+ * Per Google Merchant Center spec, timestamps without an explicit timezone suffix default to UTC.
+ */
+export function parseGmcIsoDate(raw: string): number | null {
+  const s = raw.trim();
+  const m = STRICT_ISO8601_RE.exec(s);
+  if (!m) return null;
+
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const hour = m[4] !== undefined ? Number(m[4]) : 0;
+  const minute = m[5] !== undefined ? Number(m[5]) : 0;
+  const second = m[6] !== undefined ? Number(m[6]) : 0;
+  const ms = m[7] !== undefined ? Number(m[7].padEnd(3, "0")) : 0;
+  const tz = m[8];
+
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+
+  // Validate real calendar date (rejects e.g. 2026-02-30)
+  const utcMs = Date.UTC(year, month - 1, day, hour, minute, second, ms);
+  const check = new Date(utcMs);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day ||
+    check.getUTCHours() !== hour ||
+    check.getUTCMinutes() !== minute ||
+    check.getUTCSeconds() !== second
+  ) {
+    return null;
+  }
+
+  if (!tz || tz === "Z") {
+    return utcMs;
+  }
+
+  const sign = tz[0] === "+" ? 1 : -1;
+  const tzDigits = tz.slice(1).replace(":", "");
+  const offHours = Number(tzDigits.slice(0, 2));
+  const offMins = Number(tzDigits.slice(2, 4));
+  if (offHours > 23 || offMins > 59) return null;
+
+  const offsetMs = sign * (offHours * 60 + offMins) * 60_000;
+  return utcMs - offsetMs;
 }
 
 export function isValidHttpUrl(raw: string): boolean {
@@ -199,16 +302,25 @@ export const gmcChannelSpec: ChannelSpec = {
             "Provide an ISO-8601 availability_date (up to 1 year in the future)."
           );
         } else {
-          const parsedDate = Date.parse(availDate);
+          const parsedDate = parseGmcIsoDate(availDate);
           const oneYearMs = 366 * 24 * 60 * 60 * 1000;
-          if (Number.isNaN(parsedDate)) {
+          if (parsedDate === null) {
             push(
               "GMC_INVALID_AVAILABILITY_DATE",
               "error",
               `Invalid ISO-8601 availability_date "${availDate}".`,
               "availability_date",
               availDate,
-              "Format as YYYY-MM-DDThh:mm+0000 (ISO-8601)."
+              "Format as YYYY-MM-DDThh:mm+0000 or YYYY-MM-DDThh:mmZ (strict ISO-8601)."
+            );
+          } else if (parsedDate < ctx.now.getTime()) {
+            push(
+              "GMC_AVAILABILITY_DATE_IN_PAST",
+              "error",
+              `availability_date "${availDate}" is in the past; preorder/backorder dates must be in the future.`,
+              "availability_date",
+              availDate,
+              "Update availability_date to a future date or change availability to in_stock/out_of_stock."
             );
           } else if (parsedDate > ctx.now.getTime() + oneYearMs) {
             push(
@@ -261,7 +373,7 @@ export const gmcChannelSpec: ChannelSpec = {
             f["sale_price"],
             `Use ${parsedPrice.currency} for sale_price.`
           );
-        } else if (parsedSale.amount >= parsedPrice.amount) {
+        } else if (parsedSale.minorUnits >= parsedPrice.minorUnits) {
           push(
             "GMC_SALE_PRICE_NOT_LOWER",
             "error",
@@ -274,8 +386,18 @@ export const gmcChannelSpec: ChannelSpec = {
       }
     }
 
-    if (f["sale_price_effective_date"]) {
+    if (f["sale_price_effective_date"] && f["sale_price_effective_date"].trim() !== "") {
       const rawRange = f["sale_price_effective_date"].trim();
+      if (!f["sale_price"] || f["sale_price"].trim() === "") {
+        push(
+          "GMC_ORPHAN_SALE_DATE",
+          "warning",
+          `sale_price_effective_date "${rawRange}" is set without a corresponding sale_price attribute.`,
+          "sale_price_effective_date",
+          rawRange,
+          "Provide a valid sale_price or remove the unused sale_price_effective_date."
+        );
+      }
       const parts = rawRange.split("/");
       if (parts.length !== 2) {
         push(
@@ -286,15 +408,16 @@ export const gmcChannelSpec: ChannelSpec = {
           rawRange
         );
       } else {
-        const startMs = Date.parse(parts[0]);
-        const endMs = Date.parse(parts[1]);
-        if (Number.isNaN(startMs) || Number.isNaN(endMs) || startMs >= endMs) {
+        const startMs = parseGmcIsoDate(parts[0]);
+        const endMs = parseGmcIsoDate(parts[1]);
+        if (startMs === null || endMs === null || startMs >= endMs) {
           push(
             "GMC_INVALID_SALE_DATE_RANGE",
             "error",
-            `Invalid or inverted sale_price_effective_date range "${rawRange}".`,
+            `Invalid or inverted ISO-8601 sale_price_effective_date range "${rawRange}".`,
             "sale_price_effective_date",
-            rawRange
+            rawRange,
+            "Use strict ISO-8601 start/end format (e.g. 2026-12-01T00:00Z/2026-12-31T23:59Z)."
           );
         } else if (endMs < ctx.now.getTime()) {
           push(
