@@ -7,6 +7,8 @@
 
 **Offline, zero-dependency shopping feed specification linter and GS1 GTIN validator for CI/CD pipelines and local catalog QA.**
 
+> **Ready-to-Use Hosted API & Remote MCP Service:** Need instant GMC 2026 feed linting and GS1 GTIN validation without installing Node.js? Call our live deployed REST API & Remote MCP server at **[OpenBot Tools Pro Portal — MerchSpec](https://openbot-pro-portal.stst55.workers.dev/?service=merchspec)** (free instant Sandbox Key, 30 req/hr, no credit card).
+
 Google Merchant Center Diagnostics tells you about broken GTINs, invalid availability enums, promotional title spam, and expired `sale_price` windows **24–72 hours after** Google ingests a broken feed and disapproves your active SKUs. MerchSpec catches those feed-spec failures locally in milliseconds—before a single broken catalog file is ever published.
 
 ---
@@ -260,4 +262,43 @@ Runs the full TypeScript compilation and Node built-in test suite (`tests/gtin.t
 
 ---
 
-Looking for hosted multi-store feed checks? See [MerchSpec Early Access](https://merchspec-landing.pages.dev).
+## Hosted REST API & Remote MCP Service
+
+MerchSpec is MIT open source so you can run full streaming XML/TSV/CSV/JSONL audits locally in CI/CD at `$0`. If you want an instant zero-setup HTTPS API or Remote MCP server for catalog pipelines and AI agents (Claude Desktop, Cursor, OpenBot), use our live deployed gateway:
+
+- **Live Service Portal & Free Sandbox Key**: [https://openbot-pro-portal.stst55.workers.dev/?service=merchspec](https://openbot-pro-portal.stst55.workers.dev/?service=merchspec)
+- **Hosted REST API**: `POST https://openbot-pro-portal.stst55.workers.dev/api/merchspec/v1/lint-items` and `POST https://openbot-pro-portal.stst55.workers.dev/api/merchspec/v1/validate-gtin`
+- **Remote MCP (Streamable HTTP JSON-RPC 2.0)**: `https://openbot-pro-portal.stst55.workers.dev/mcp/merchspec` (tools: `lint_gmc_items`, `validate_gs1_gtin`)
+
+### Quick REST Example
+
+```bash
+curl -X POST "https://openbot-pro-portal.stst55.workers.dev/api/merchspec/v1/validate-gtin" \
+  -H "Authorization: Bearer sk_test_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"gtin":"4006381333931"}'
+```
+
+### Remote MCP Client Config (`mcpServers`)
+
+```json
+{
+  "mcpServers": {
+    "merchspec": {
+      "url": "https://openbot-pro-portal.stst55.workers.dev/mcp/merchspec",
+      "headers": {
+        "Authorization": "Bearer sk_test_YOUR_KEY"
+      }
+    }
+  }
+}
+```
+
+### Self-Host vs Hosted Service
+
+| Capability | Self-Host CLI (MIT / GitHub) | Hosted API & Remote MCP Portal |
+| :--- | :---: | :---: |
+| Streaming multi-million-row XML / TSV / CSV / JSONL / `.gz` local files | ✓ | — |
+| Instant HTTPS REST API (`/v1/lint-items` & `/v1/validate-gtin`) | — | ✓ |
+| Zero-setup Remote MCP Server (`/mcp/merchspec`) for AI agents | — | ✓ |
+| Unified API key & hourly quota management (Sandbox 30 req/hr free) | — | ✓ |
